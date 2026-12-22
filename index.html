@@ -1,0 +1,1715 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="theme-color" content="#1e3a5f">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="安全巡視日誌">
+<link rel="manifest" href="./manifest.json">
+<link rel="apple-touch-icon" href="./icon-192.png">
+<title>安全巡視日誌</title>
+<style>
+  :root {
+    --primary: #1e3a5f;
+    --primary-light: #2c5282;
+    --accent: #0f766e;
+    --danger: #b91c1c;
+    --bg: #f1f5f9;
+    --card: #ffffff;
+    --border: #cbd5e1;
+    --text: #0f172a;
+    --muted: #64748b;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    font-family: "Hiragino Kaku Gothic ProN", "Yu Gothic", "Meiryo", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+  }
+
+  /* ===== アプリヘッダー ===== */
+  .app-header {
+    background: var(--primary);
+    color: #fff;
+    padding: 10px 16px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    box-shadow: 0 2px 6px rgba(0,0,0,0.18);
+  }
+  .app-title {
+    font-size: 17px;
+    font-weight: bold;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .status-badge {
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 99px;
+    background: #16a34a;
+    color: #fff;
+    font-weight: normal;
+  }
+  .status-badge.offline { background: #d97706; }
+  .autosave-note {
+    font-size: 11px;
+    color: #cbd5e1;
+    font-weight: normal;
+  }
+  .header-actions {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .btn {
+    border: none;
+    border-radius: 6px;
+    padding: 7px 12px;
+    font-size: 13px;
+    font-weight: bold;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: opacity 0.15s;
+  }
+  .btn:hover { opacity: 0.9; }
+  .btn:active { transform: scale(0.98); }
+  .btn-primary { background: #2563eb; color: #fff; }
+  .btn-accent { background: var(--accent); color: #fff; }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-light { background: #e2e8f0; color: var(--text); }
+  .btn-outline { background: rgba(255,255,255,0.12); color: #fff; border: 1px solid rgba(255,255,255,0.65); }
+  .btn:disabled { opacity: 0.72; cursor: default; }
+  .btn-sm { padding: 4px 8px; font-size: 12px; }
+
+  /* ===== タブ ===== */
+  .tabs {
+    background: #fff;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    overflow-x: auto;
+    padding: 0 8px;
+  }
+  .tab {
+    padding: 11px 14px;
+    font-weight: bold;
+    color: var(--muted);
+    cursor: pointer;
+    border-bottom: 3px solid transparent;
+    white-space: nowrap;
+    font-size: 13px;
+  }
+  .tab.active {
+    color: var(--primary);
+    border-bottom-color: var(--primary);
+  }
+
+  /* ===== コンテンツ ===== */
+  .container {
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 14px;
+  }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+    margin-bottom: 14px;
+    box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+  }
+  .card h3 {
+    margin: 0 0 10px 0;
+    font-size: 15px;
+    color: var(--primary);
+    border-bottom: 1px solid #e2e8f0;
+    padding-bottom: 6px;
+  }
+
+  .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .grid-3 { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 10px; }
+  .form-group { margin-bottom: 8px; }
+  .form-group label {
+    display: block;
+    font-size: 12px;
+    font-weight: bold;
+    color: #334155;
+    margin-bottom: 3px;
+  }
+  .form-control {
+    width: 100%;
+    padding: 7px 9px;
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    font-size: 13px;
+    font-family: inherit;
+  }
+  textarea.form-control { resize: vertical; min-height: 90px; }
+
+  /* ===== 入力画面の点検リスト ===== */
+  .cat-header {
+    background: #e2e8f0;
+    color: var(--primary);
+    font-weight: bold;
+    padding: 6px 10px;
+    border-radius: 4px;
+    margin: 10px 0 4px 0;
+    font-size: 13px;
+  }
+  .check-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 5px 8px;
+    border-bottom: 1px solid #f1f5f9;
+    gap: 8px;
+  }
+  .check-row:hover { background: #f8fafc; }
+  .check-label { flex: 1; font-size: 13px; }
+  .check-btns { display: flex; gap: 8px; align-items: center; }
+  .period-group {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+    background: #f8fafc;
+    padding: 2px 5px;
+    border-radius: 4px;
+    border: 1px solid #e2e8f0;
+  }
+  .period-group span { font-size: 10px; color: var(--muted); margin-right: 2px; }
+  .mark-btn {
+    width: 28px;
+    height: 28px;
+    border: 1px solid #cbd5e1;
+    background: #fff;
+    border-radius: 4px;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 13px;
+    padding: 0;
+  }
+  .mark-btn.active-ok { background: #dcfce7; border-color: #16a34a; color: #15803d; }
+  .mark-btn.active-ng { background: #fee2e2; border-color: #dc2626; color: #b91c1c; }
+  .mark-btn.active-na { background: #e2e8f0; border-color: #64748b; color: #334155; }
+
+  /* ===== 一覧・フォルダ ===== */
+  .folder-bar {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    align-items: center;
+    margin-bottom: 10px;
+  }
+  table.list-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+  }
+  table.list-table th, table.list-table td {
+    border: 1px solid var(--border);
+    padding: 7px 8px;
+    text-align: left;
+  }
+  table.list-table th {
+    background: #f1f5f9;
+    font-weight: bold;
+  }
+
+  /* ===== 印影プレビュー ===== */
+  .stamp-preview-box {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 8px;
+  }
+  .stamp-card {
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px;
+    text-align: center;
+    width: 130px;
+    background: #fff;
+  }
+  .stamp-card img {
+    width: 58px;
+    height: 58px;
+    object-fit: contain;
+  }
+
+  /* ===== インストール案内モーダル ===== */
+  .modal-backdrop {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.55);
+    z-index: 300;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-backdrop.show { display: flex; }
+  .modal-box {
+    background: #fff;
+    border-radius: 10px;
+    max-width: 460px;
+    width: 100%;
+    padding: 18px;
+    box-shadow: 0 12px 30px rgba(0,0,0,0.25);
+  }
+  .modal-box h4 {
+    margin: 0 0 10px 0;
+    color: var(--primary);
+    font-size: 16px;
+  }
+
+  /* ===== 印刷エリア（添付PDF様式再現・A4縦1ページ・枠内調整済） ===== */
+  #printArea {
+    display: none;
+  }
+  .sheet {
+    width: 184mm;
+    height: 274mm;
+    margin: 0 auto;
+    background: #fff;
+    color: #000;
+    font-family: "MS Mincho", "Yu Mincho", "Hiragino Mincho ProN", serif;
+    position: relative;
+    page-break-after: always;
+    break-after: page;
+    overflow: visible;
+  }
+  .sheet:last-child {
+    page-break-after: auto;
+    break-after: auto;
+  }
+  .sheet-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 2mm;
+  }
+  .sheet-title {
+    font-size: 20pt;
+    font-weight: bold;
+    letter-spacing: 0.45em;
+    padding-left: 14mm;
+    padding-bottom: 2mm;
+  }
+  .stamp-table {
+    border-collapse: collapse;
+    width: 70mm;
+    font-size: 7.5pt;
+    font-family: "MS Gothic", "Yu Gothic", sans-serif;
+  }
+  .stamp-table th, .stamp-table td {
+    border: 0.7pt solid #000;
+    text-align: center;
+    width: 24mm;
+  }
+  .stamp-table th {
+    height: 5mm;
+    font-weight: normal;
+  }
+  .stamp-table td {
+    height: 15mm;
+    vertical-align: middle;
+    padding: 0.5mm;
+  }
+  .stamp-table td img {
+    max-width: 13mm;
+    max-height: 13mm;
+  }
+  .sheet-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    font-size: 9.5pt;
+    margin-bottom: 1.5mm;
+    padding: 0 1mm;
+  }
+  .meta-left {
+    width: 60%;
+    font-size: 9.5pt;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .meta-right {
+    width: 38%;
+    text-align: left;
+    line-height: 1.35;
+    font-size: 9.5pt;
+  }
+  .main-box {
+    border: 1.2pt solid #000;
+    width: 100%;
+  }
+  .box-header {
+    display: flex;
+    border-bottom: 1pt solid #000;
+    height: 14mm;
+  }
+  .box-header-left {
+    width: 48%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 15pt;
+    font-weight: bold;
+    letter-spacing: 0.45em;
+  }
+  .box-header-right {
+    width: 52%;
+    font-size: 8.5pt;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 1mm 2mm;
+    font-family: "MS Gothic", "Yu Gothic", sans-serif;
+  }
+  .time-row {
+    display: flex;
+    align-items: center;
+    gap: 3mm;
+  }
+  .legend-row {
+    text-align: right;
+    font-size: 8.5pt;
+    letter-spacing: 0.1em;
+  }
+  .check-columns {
+    display: flex;
+    width: 100%;
+  }
+  .col-half {
+    width: 50%;
+    display: flex;
+    flex-direction: column;
+  }
+  .col-half:first-child {
+    border-right: 1pt solid #000;
+  }
+  /* ★ 左側枠（分類列）を 8mm → 5.5mm に縮め、項目列を広げ、折り返しで枠内に収める */
+  table.patrol-tbl {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-family: "MS Gothic", "Yu Gothic", sans-serif;
+    font-size: 7pt;
+    line-height: 1.08;
+  }
+  table.patrol-tbl th, table.patrol-tbl td {
+    border: 0.5pt solid #000;
+    padding: 0 0.8mm;
+    height: 4.1mm;
+    vertical-align: middle;
+    overflow: hidden;
+  }
+  table.patrol-tbl th {
+    height: 4.8mm;
+    font-weight: normal;
+    text-align: center;
+    font-size: 7.5pt;
+    border-bottom: 0.8pt solid #000;
+    white-space: nowrap;
+  }
+  .td-cat {
+    width: 5.5mm;
+    text-align: center;
+    font-size: 6.4pt;
+    line-height: 1.02;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+    letter-spacing: 0.02em;
+    border-right: 0.8pt solid #000 !important;
+    padding: 0.2mm 0 !important;
+  }
+  .td-item {
+    text-align: left;
+    font-size: 6.55pt;
+    line-height: 1.05;
+    padding: 0 0.8mm !important;
+    white-space: normal;
+    word-break: break-all;
+  }
+  .td-mark {
+    width: 7.5mm;
+    text-align: center;
+    font-size: 8.5pt;
+    font-weight: bold;
+    padding: 0 !important;
+    white-space: nowrap;
+  }
+  .cat-end td {
+    border-bottom: 0.9pt solid #000 !important;
+  }
+  .remarks-box {
+    border-top: 1pt solid #000;
+    padding: 1.2mm 2.5mm 1.5mm 2.5mm;
+    height: 42mm;
+  }
+  .remarks-title {
+    font-size: 8.8pt;
+    margin-bottom: 0.8mm;
+    font-family: "MS Mincho", "Yu Mincho", serif;
+  }
+  .remarks-lines {
+    width: 100%;
+    height: 33mm;
+    font-family: "MS Gothic", "Yu Gothic", sans-serif;
+    font-size: 8.3pt;
+    line-height: 5.5mm;
+    white-space: pre-wrap;
+    word-break: break-all;
+    overflow: hidden;
+    background-image: repeating-linear-gradient(
+      to bottom,
+      transparent 0,
+      transparent 5.25mm,
+      #000 5.25mm,
+      #000 5.5mm
+    );
+  }
+  .sheet-footer {
+    display: flex;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 2mm;
+    margin-top: 2mm;
+    padding-right: 1mm;
+    padding-bottom: 1mm;
+  }
+  .company-logo-text {
+    display: flex;
+    align-items: center;
+    gap: 1.5mm;
+    font-family: "MS Gothic", "Yu Gothic", sans-serif;
+    font-weight: bold;
+  }
+  .company-kk {
+    font-size: 6.5pt;
+    line-height: 1.05;
+    text-align: center;
+  }
+  .company-name {
+    font-size: 15pt;
+    letter-spacing: 0.12em;
+  }
+
+  /* ===== 印刷メディア ===== */
+  @page {
+    size: A4 portrait;
+    margin: 7mm 8mm 7mm 18mm;
+  }
+  @media print {
+    body { background: #fff !important; }
+    .no-print { display: none !important; }
+    #printArea { display: block !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="no-print">
+  <div class="app-header">
+    <div class="app-title">
+      安全巡視日誌
+      <span id="onlineBadge" class="status-badge">オンライン</span>
+      <span id="autoSaveStatus" class="autosave-note">自動保存: 待機中</span>
+    </div>
+    <div class="header-actions">
+      <button id="installBtn" class="btn btn-outline btn-sm" onclick="handleInstallClick()">📲 アプリをインストール</button>
+      <button class="btn btn-accent btn-sm" onclick="syncWithDrive()">☁️ ドライブ同期</button>
+      <button class="btn btn-primary btn-sm" onclick="newReport()">＋ 新規作成</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <div class="tab active" data-tab="editor" onclick="switchTab('editor')">📝 日誌作成・編集</div>
+    <div class="tab" data-tab="list" onclick="switchTab('list')">📁 作業所・月別一覧 / 一括印刷</div>
+    <div class="tab" data-tab="goals" onclick="switchTab('goals')">🎯 安全目標マスタ</div>
+    <div class="tab" data-tab="stamps" onclick="switchTab('stamps')">🔴 印影マスタ</div>
+    <div class="tab" data-tab="sites" onclick="switchTab('sites')">🏗️ 作業所マスタ</div>
+    <div class="tab" data-tab="settings" onclick="switchTab('settings')">⚙️ 社名・同期設定</div>
+  </div>
+
+  <div class="container">
+
+    <!-- 1. 作成・編集パネル -->
+    <div id="tab-editor" class="panel active">
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+          <h3 style="margin:0; border:none; padding:0;">基本情報</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-primary" onclick="saveReport()">💾 保存</button>
+            <button class="btn btn-accent" onclick="printSingleCurrent()">🖨️ 印刷 (A4縦)</button>
+          </div>
+        </div>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>作業所（現場名）</label>
+            <select id="siteSelect" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label>巡視日</label>
+            <input type="date" id="patrolDate" class="form-control">
+          </div>
+          <div class="form-group">
+            <label>巡視員</label>
+            <input type="text" id="inspector" class="form-control" placeholder="氏名を入力">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>今月の安全目標（マスタから選択）</label>
+            <select id="goalSelect" class="form-control" onchange="onSelectGoalPreset()">
+              <option value="">（マスタから選択して反映）</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>今月の安全目標（手入力・編集可）</label>
+            <input type="text" id="monthlyGoal" class="form-control" placeholder="例：墜落・転落災害の絶滅">
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>点検時間（午前）</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="time" id="amStart" class="form-control" value="08:30">
+              <span>〜</span>
+              <input type="time" id="amEnd" class="form-control" value="11:30">
+            </div>
+          </div>
+          <div class="form-group">
+            <label>点検時間（午後）</label>
+            <div style="display:flex; gap:6px; align-items:center;">
+              <input type="time" id="pmStart" class="form-control" value="13:30">
+              <span>〜</span>
+              <input type="time" id="pmEnd" class="form-control" value="16:00">
+            </div>
+          </div>
+        </div>
+        <div class="grid-3" style="margin-top:6px;">
+          <div class="form-group">
+            <label>統括安全衛生責任者（印影）</label>
+            <select id="stampGeneral" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label>元方安全衛生管理者（印影）</label>
+            <select id="stampPrime" class="form-control"></select>
+          </div>
+          <div class="form-group">
+            <label>記録者（印影）</label>
+            <select id="stampRecorder" class="form-control"></select>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+          <h3 style="margin:0; border:none; padding:0;">点検記録簿（○良好　×要是正　／該当無）</h3>
+          <div style="display:flex; gap:6px;">
+            <button class="btn btn-light btn-sm" onclick="bulkSetMarks('am', '○')">午前 全て○</button>
+            <button class="btn btn-light btn-sm" onclick="bulkSetMarks('pm', '○')">午後 全て○</button>
+          </div>
+        </div>
+        <div id="checkItemsContainer"></div>
+      </div>
+
+      <div class="card">
+        <h3>工事施工記録（打合せ記録・特記事項・その他）</h3>
+        <textarea id="remarks" class="form-control" rows="6" placeholder="打合せ記録・特記事項・是正内容などを入力"></textarea>
+      </div>
+    </div>
+
+    <!-- 2. 一覧・フォルダ管理パネル -->
+    <div id="tab-list" class="panel">
+      <div class="card">
+        <h3>作業所・月別フォルダ管理</h3>
+        <div class="grid-2" style="margin-bottom:10px;">
+          <div class="form-group">
+            <label>作業所で絞り込み</label>
+            <select id="filterSite" class="form-control" onchange="renderList()"></select>
+          </div>
+          <div class="form-group">
+            <label>月別フォルダ</label>
+            <select id="filterMonth" class="form-control" onchange="renderList()"></select>
+          </div>
+        </div>
+        <div class="folder-bar" style="justify-content:space-between;">
+          <div style="display:flex; gap:6px; align-items:center;">
+            <input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)">
+            <label for="selectAllChk" style="cursor:pointer; font-weight:bold;">表示中を全て選択</label>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button class="btn btn-accent btn-sm" onclick="printSelected()">🖨️ 選択一括印刷</button>
+            <button class="btn btn-danger btn-sm" onclick="deleteSelected()">🗑️ 選択削除</button>
+          </div>
+        </div>
+        <div style="overflow-x:auto;">
+          <table class="list-table">
+            <thead>
+              <tr>
+                <th style="width:36px; text-align:center;">選択</th>
+                <th>巡視日</th>
+                <th>作業所</th>
+                <th>月別</th>
+                <th>巡視員</th>
+                <th>同期</th>
+                <th style="width:120px;">操作</th>
+              </tr>
+            </thead>
+            <tbody id="reportListBody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- 3. 今月の安全目標マスタ -->
+    <div id="tab-goals" class="panel">
+      <div class="card">
+        <h3>今月の安全目標マスタ登録</h3>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="newGoalText" class="form-control" placeholder="例：墜落・転落災害の絶滅">
+          <button class="btn btn-primary" onclick="addGoal()" style="white-space:nowrap;">＋ 追加</button>
+        </div>
+        <table class="list-table">
+          <thead><tr><th>安全目標</th><th style="width:80px;">操作</th></tr></thead>
+          <tbody id="goalMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 4. 印影マスタ -->
+    <div id="tab-stamps" class="panel">
+      <div class="card">
+        <h3>印影マスタ登録（自動生成 / 画像アップロード）</h3>
+        <div class="grid-3">
+          <div class="form-group">
+            <label>役職・表示名（例：吉冨）</label>
+            <input type="text" id="newStampName" class="form-control" placeholder="苗字（1〜4文字）">
+          </div>
+          <div class="form-group">
+            <label>印影画像アップロード（任意）</label>
+            <input type="file" id="newStampFile" class="form-control" accept="image/*">
+          </div>
+          <div class="form-group" style="display:flex; align-items:flex-end;">
+            <button class="btn btn-primary" onclick="addStamp()" style="width:100%; justify-content:center;">＋ 印影を追加</button>
+          </div>
+        </div>
+        <div id="stampMasterList" class="stamp-preview-box"></div>
+      </div>
+    </div>
+
+    <!-- 5. 作業所マスタ -->
+    <div id="tab-sites" class="panel">
+      <div class="card">
+        <h3>作業所マスタ登録</h3>
+        <div style="display:flex; gap:8px; margin-bottom:12px;">
+          <input type="text" id="newSiteName" class="form-control" placeholder="例：○○道路改良工事">
+          <button class="btn btn-primary" onclick="addSite()" style="white-space:nowrap;">＋ 追加</button>
+        </div>
+        <table class="list-table">
+          <thead><tr><th>作業所名</th><th style="width:80px;">操作</th></tr></thead>
+          <tbody id="siteMasterBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- 6. 社名・同期・アプリ設定 -->
+    <div id="tab-settings" class="panel">
+      <div class="card">
+        <h3>印刷フッター社名設定</h3>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>法人格（左側2行表示）</label>
+            <input type="text" id="companyPrefix" class="form-control" placeholder="例：株式会社（空欄可）">
+          </div>
+          <div class="form-group">
+            <label>社名（フッター右側）</label>
+            <input type="text" id="companyName" class="form-control" placeholder="例：富士建設">
+          </div>
+        </div>
+        <button class="btn btn-primary btn-sm" onclick="saveSettings()">💾 社名・設定を保存</button>
+      </div>
+
+      <div class="card">
+        <h3>Google ドライブ同期設定（Google Apps Script）</h3>
+        <div class="form-group">
+          <label>GAS Webアプリ URL</label>
+          <input type="url" id="gasUrl" class="form-control" placeholder="https://script.google.com/macros/s/xxxxx/exec">
+        </div>
+        <div style="display:flex; gap:8px; flex-wrap:wrap;">
+          <button class="btn btn-primary" onclick="saveSettings()">💾 設定を保存</button>
+          <button class="btn btn-accent" onclick="syncWithDrive()">☁️ 今すぐ同期</button>
+          <button class="btn btn-light" onclick="exportBackup()">📤 JSONバックアップ</button>
+          <label class="btn btn-light" style="cursor:pointer;">
+            📥 JSON復元
+            <input type="file" accept=".json" style="display:none;" onchange="importBackup(event)">
+          </label>
+        </div>
+        <p id="syncStatusMsg" style="font-size:12px; color:var(--muted); margin-top:8px;"></p>
+      </div>
+
+      <div class="card">
+        <h3>スマホ・PCへのアプリ登録（PWA）</h3>
+        <p style="font-size:13px; margin:0 0 8px 0;">右上の <strong>「📲 アプリをインストール」</strong> ボタンを押すか、下記手順でホーム画面に追加してください。</p>
+        <ul style="font-size:13px; line-height:1.7; padding-left:20px; margin:0;">
+          <li><strong>Android (Chrome)</strong>：右上の「⋮」メニュー →「ホーム画面に追加」または「アプリをインストール」</li>
+          <li><strong>iPhone (Safari)</strong>：下部の共有ボタン（□に↑）→「ホーム画面に追加」</li>
+          <li><strong>PC (Chrome / Edge)</strong>：アドレスバー右端のインストールアイコンをクリック</li>
+          <li>※HTTPS（GitHub Pages 等）で配置すると、オフラインでも完全動作します。</li>
+        </ul>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<!-- インストール手順モーダル -->
+<div id="installModal" class="modal-backdrop" onclick="if(event.target===this) closeInstallModal()">
+  <div class="modal-box">
+    <h4>📲 アプリをホーム画面に追加</h4>
+    <p id="installGuideText" style="font-size:13px; line-height:1.65; margin:0 0 14px 0;"></p>
+    <div style="text-align:right;">
+      <button class="btn btn-primary btn-sm" onclick="closeInstallModal()">閉じる</button>
+    </div>
+  </div>
+</div>
+
+<!-- 印刷専用エリア -->
+<div id="printArea"></div>
+
+<script>
+// ===== 点検項目定義（添付PDF様式完全準拠） =====
+const LEFT_GROUPS = [
+  { cat: "管理", items: [
+    "作業指示(ミーティング)",
+    "資格者(作業主任者)の確認、配置、指示",
+    "就業制限(年齢、女子)",
+    "注意、禁止標識",
+    "立入禁止処置",
+    "持込届出済証",
+    "第三者対策"
+  ]},
+  { cat: "職場環境", items: [
+    "粉塵・有害物・危険物",
+    "事務所・休憩所の整理、整頓",
+    "便所の清掃",
+    "救急薬品の備え付け",
+    "安全通路の確保",
+    "不用材料の処置",
+    "材料・資材置場の整理",
+    "水質汚濁防止処置状況",
+    "粉塵等の処置状況",
+    "騒音・振動処置状況"
+  ]},
+  { cat: "服装", items: [
+    "服装・保護具の状態",
+    "安全帯の着用・使用",
+    "安全靴の着用"
+  ]},
+  { cat: "機械・クレーン災害", items: [
+    "免許・技能講習の確認",
+    "点検(始業・月例・特定)",
+    "旋回内立入禁止処置",
+    "用途外使用の適否",
+    "駐車方法(歯止め、バケット、鍵)",
+    "運搬車両の道板の使用状況",
+    "玉掛けワイヤー点検色",
+    "玉掛け位置・方法",
+    "フックの外れ止め",
+    "安全装置の状態(過巻防止・過負荷防止)",
+    "アウトリガー・地盤の状態",
+    "誘導員の配置状況",
+    "合図の定め"
+  ]},
+  { cat: "交通災害", items: [
+    "過積載の禁止・積荷の状況",
+    "信号機・誘導員の配置状況",
+    "工事車両出入り口の状況",
+    "重量物運搬経路の確認",
+    "第三者の安全通路",
+    "看板等の設置状況"
+  ]}
+];
+
+const RIGHT_GROUPS = [
+  { cat: "足場・型枠", items: [
+    "組立・構造・材料の安全度",
+    "昇降施設",
+    "積載荷重の表示",
+    "安全ネット・手摺等",
+    "開口部の処理",
+    "組立・解体中の安全帯使用",
+    "足場の状態",
+    "型枠支保工の状態",
+    "組立・解体中の状態"
+  ]},
+  { cat: "掘削・崩壊防止", items: [
+    "地山の点検",
+    "掘削勾配",
+    "湧水・落石・浮石",
+    "すかし掘りになっていないか",
+    "上下作業",
+    "土留支保工の状態",
+    "監視員の配置"
+  ]},
+  { cat: "電気災害", items: [
+    "架空電線",
+    "高圧線保護及び配線",
+    "電動機械のアース",
+    "スイッチ箱の施錠",
+    "感電及び接触危険防止の標示",
+    "通路面の配線状態",
+    "ドラムの行き先表示"
+  ]},
+  { cat: "公害・その他", items: [
+    "仮囲い・出入り口",
+    "外部養生・周辺",
+    "埋設物の確認",
+    "危険物の保管及び取扱状況",
+    "マンホールのガス濃度確認",
+    "路面復旧の段差処理",
+    "覆工板・敷鉄板の状態",
+    "有機溶剤の取扱い",
+    "熱中症対策",
+    "風雪・降雨時の対策"
+  ]},
+  { cat: "火災予防", items: [
+    "火気取り扱い(喫煙・ストーブ)",
+    "油脂類の処理",
+    "消火施設・避難器具",
+    "喫煙場所の設置"
+  ]}
+];
+
+const ALL_ITEMS = [];
+LEFT_GROUPS.forEach((g, gi) => g.items.forEach((t, ii) => ALL_ITEMS.push({ key: `L_${gi}_${ii}`, text: t })));
+RIGHT_GROUPS.forEach((g, gi) => g.items.forEach((t, ii) => ALL_ITEMS.push({ key: `R_${gi}_${ii}`, text: t })));
+
+// ===== 状態管理 =====
+const STORAGE_KEY = 'fuji_safety_patrol_v1';
+let state = {
+  reports: [],
+  sites: ['本社テスト作業所'],
+  goals: ['墜落・転落災害の絶滅', '重機・クレーン接触災害の防止'],
+  stamps: [
+    { id: 'st_1', name: '吉冨', dataUrl: '' },
+    { id: 'st_2', name: '安全', dataUrl: '' }
+  ],
+  settings: {
+    gasUrl: '',
+    companyPrefix: '株式会社',
+    companyName: '富士建設'
+  }
+};
+let currentReportId = null;
+let currentMarks = {};
+let isRestoringForm = false;
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      state = Object.assign(state, parsed);
+      state.settings = Object.assign({ gasUrl: '', companyPrefix: '株式会社', companyName: '富士建設' }, parsed.settings || {});
+      if (!Array.isArray(state.goals)) state.goals = ['墜落・転落災害の絶滅', '重機・クレーン接触災害の防止'];
+    }
+  } catch(e) { console.error(e); }
+}
+function persistState() {
+  localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+}
+
+// ===== 印影SVG自動生成 =====
+function generateStampDataUrl(name) {
+  const chars = (name || '印').trim().slice(0, 4).split('');
+  let textSvg = '';
+  if (chars.length === 1) {
+    textSvg = `<text x="50" y="64" font-size="42" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[0]}</text>`;
+  } else if (chars.length === 2) {
+    textSvg = `<text x="50" y="46" font-size="30" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[0]}</text>
+               <text x="50" y="78" font-size="30" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[1]}</text>`;
+  } else if (chars.length === 3) {
+    textSvg = `<text x="50" y="34" font-size="23" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[0]}</text>
+               <text x="50" y="58" font-size="23" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[1]}</text>
+               <text x="50" y="82" font-size="23" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[2]}</text>`;
+  } else {
+    textSvg = `<text x="65" y="44" font-size="26" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[0]}</text>
+               <text x="65" y="76" font-size="26" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[1]}</text>
+               <text x="35" y="44" font-size="26" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[2]}</text>
+               <text x="35" y="76" font-size="26" text-anchor="middle" fill="#c00" font-family="serif" font-weight="bold">${chars[3]}</text>`;
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><circle cx="50" cy="50" r="45" fill="none" stroke="#c00" stroke-width="4.5"/>${textSvg}</svg>`;
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+
+function getStampImgById(id) {
+  if (!id) return '';
+  const st = state.stamps.find(s => s.id === id);
+  if (!st) return '';
+  return st.dataUrl || generateStampDataUrl(st.name);
+}
+
+// ===== タブ切替（他タブから「日誌作成・編集」へ戻ったら常にリセット） =====
+function switchTab(name, options = {}) {
+  const prevTab = document.querySelector('.tab.active')?.dataset.tab;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('active', t.dataset.tab === name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.toggle('active', p.id === 'tab-' + name));
+  if (name === 'editor' && !options.keepLoaded && prevTab && prevTab !== 'editor') {
+    resetFormFields(true);
+  }
+  if (name === 'list') renderList();
+  if (name === 'goals') renderGoals();
+  if (name === 'stamps') renderStamps();
+  if (name === 'sites') renderSites();
+}
+
+// ===== 点検UI描画 =====
+function renderCheckInputs() {
+  const container = document.getElementById('checkItemsContainer');
+  let html = '';
+  const drawGroup = (groups, side) => {
+    groups.forEach((g, gi) => {
+      html += `<div class="cat-header">${g.cat}</div>`;
+      g.items.forEach((item, ii) => {
+        const key = `${side}_${gi}_${ii}`;
+        const m = currentMarks[key] || { am: '', pm: '' };
+        html += `
+        <div class="check-row">
+          <div class="check-label">${item}</div>
+          <div class="check-btns">
+            <div class="period-group">
+              <span>午前</span>
+              ${['○','×','／'].map(v => `<button type="button" class="mark-btn ${m.am===v ? (v==='○'?'active-ok':v==='×'?'active-ng':'active-na'):''}" onclick="setMark('${key}','am','${v}')">${v}</button>`).join('')}
+            </div>
+            <div class="period-group">
+              <span>午後</span>
+              ${['○','×','／'].map(v => `<button type="button" class="mark-btn ${m.pm===v ? (v==='○'?'active-ok':v==='×'?'active-ng':'active-na'):''}" onclick="setMark('${key}','pm','${v}')">${v}</button>`).join('')}
+            </div>
+          </div>
+        </div>`;
+      });
+    });
+  };
+  drawGroup(LEFT_GROUPS, 'L');
+  drawGroup(RIGHT_GROUPS, 'R');
+  container.innerHTML = html;
+}
+
+function setMark(key, period, val) {
+  if (!currentMarks[key]) currentMarks[key] = { am: '', pm: '' };
+  currentMarks[key][period] = (currentMarks[key][period] === val) ? '' : val;
+  renderCheckInputs();
+  autoSaveReport();
+}
+
+function bulkSetMarks(period, val) {
+  ALL_ITEMS.forEach(it => {
+    if (!currentMarks[it.key]) currentMarks[it.key] = { am: '', pm: '' };
+    currentMarks[it.key][period] = val;
+  });
+  renderCheckInputs();
+  autoSaveReport();
+}
+
+// ===== セレクトボックス更新 =====
+function refreshDropdowns() {
+  const siteOpts = state.sites.map(s => `<option value="${s}">${s}</option>`).join('');
+  document.getElementById('siteSelect').innerHTML = siteOpts;
+  document.getElementById('filterSite').innerHTML = `<option value="">すべての作業所</option>` + siteOpts;
+
+  const goalOpts = `<option value="">（マスタから選択して反映）</option>` + state.goals.map(g => `<option value="${g.replace(/"/g,'&quot;')}">${g}</option>`).join('');
+  document.getElementById('goalSelect').innerHTML = goalOpts;
+
+  const stampOpts = `<option value="">（なし）</option>` + state.stamps.map(s => `<option value="${s.id}">${s.name}</option>`).join('');
+  ['stampGeneral','stampPrime','stampRecorder'].forEach(id => {
+    const el = document.getElementById(id);
+    const val = el.value;
+    el.innerHTML = stampOpts;
+    if (val) el.value = val;
+  });
+
+  const months = [...new Set(state.reports.map(r => (r.date || '').slice(0, 7)).filter(Boolean))].sort().reverse();
+  document.getElementById('filterMonth').innerHTML = `<option value="">すべての月</option>` + months.map(m => `<option value="${m}">${m.replace('-', '年')}月</option>`).join('');
+}
+
+function onSelectGoalPreset() {
+  const val = document.getElementById('goalSelect').value;
+  if (val) document.getElementById('monthlyGoal').value = val;
+  autoSaveReport();
+}
+
+// ===== 新規・保存・読込 =====
+function todayStr() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function resetFormFields(clearDate) {
+  isRestoringForm = true;
+  currentReportId = null;
+  currentMarks = {};
+  if (state.sites.length) {
+    document.getElementById('siteSelect').value = state.sites[0];
+  }
+  document.getElementById('patrolDate').value = clearDate ? '' : todayStr();
+  document.getElementById('inspector').value = '';
+  document.getElementById('goalSelect').value = '';
+  document.getElementById('monthlyGoal').value = '';
+  document.getElementById('amStart').value = '08:30';
+  document.getElementById('amEnd').value = '11:30';
+  document.getElementById('pmStart').value = '13:30';
+  document.getElementById('pmEnd').value = '16:00';
+  document.getElementById('remarks').value = '';
+  document.getElementById('stampGeneral').value = '';
+  document.getElementById('stampPrime').value = '';
+  document.getElementById('stampRecorder').value = '';
+  renderCheckInputs();
+  updateAutoSaveStatus('自動保存: 待機中');
+  isRestoringForm = false;
+}
+
+function newReport() {
+  resetFormFields(true);
+  switchTab('editor', { keepLoaded: true });
+}
+
+function updateAutoSaveStatus(text) {
+  const el = document.getElementById('autoSaveStatus');
+  if (el) el.textContent = text;
+}
+
+function collectCurrentReport(overrideId) {
+  const site = document.getElementById('siteSelect').value || (state.sites[0] || '未設定');
+  const date = document.getElementById('patrolDate').value || '';
+  return {
+    id: overrideId || currentReportId || ('rep_' + Date.now()),
+    site,
+    date,
+    month: date ? date.slice(0, 7) : '',
+    inspector: document.getElementById('inspector').value.trim(),
+    monthlyGoal: document.getElementById('monthlyGoal').value.trim(),
+    amStart: document.getElementById('amStart').value,
+    amEnd: document.getElementById('amEnd').value,
+    pmStart: document.getElementById('pmStart').value,
+    pmEnd: document.getElementById('pmEnd').value,
+    stampGeneral: document.getElementById('stampGeneral').value,
+    stampPrime: document.getElementById('stampPrime').value,
+    stampRecorder: document.getElementById('stampRecorder').value,
+    marks: JSON.parse(JSON.stringify(currentMarks)),
+    remarks: document.getElementById('remarks').value,
+    updatedAt: new Date().toISOString(),
+    synced: false
+  };
+}
+
+function upsertReportRecord(rep, isDraftOnly) {
+  if (isDraftOnly) {
+    const draftId = currentReportId && currentReportId.startsWith('draft_')
+      ? currentReportId
+      : ('draft_' + Date.now());
+    currentReportId = draftId;
+    rep.id = draftId;
+    rep.isDraft = true;
+    const idx = state.reports.findIndex(r => r.id === draftId);
+    if (idx >= 0) state.reports[idx] = rep;
+    else state.reports.unshift(rep);
+    persistState();
+    return rep;
+  }
+
+  const dupIdx = state.reports.findIndex(
+    r => !r.isDraft && r.site === rep.site && r.date === rep.date
+  );
+  if (dupIdx >= 0) {
+    rep.id = state.reports[dupIdx].id;
+    rep.isDraft = false;
+    state.reports[dupIdx] = rep;
+    if (currentReportId && currentReportId !== rep.id) {
+      state.reports = state.reports.filter(r => r.id !== currentReportId);
+    }
+    currentReportId = rep.id;
+  } else {
+    if (currentReportId && currentReportId.startsWith('draft_')) {
+      state.reports = state.reports.filter(r => r.id !== currentReportId);
+      rep.id = 'rep_' + Date.now();
+    }
+    rep.isDraft = false;
+    currentReportId = rep.id;
+    const idx = state.reports.findIndex(r => r.id === rep.id);
+    if (idx >= 0) state.reports[idx] = rep;
+    else state.reports.unshift(rep);
+  }
+  persistState();
+  return rep;
+}
+
+function autoSaveReport() {
+  if (isRestoringForm) return;
+  const date = document.getElementById('patrolDate').value || '';
+  const rep = collectCurrentReport(currentReportId);
+  upsertReportRecord(rep, !date);
+  const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  updateAutoSaveStatus(date ? `自動保存済 (${timeStr})` : `下書き保存済 (${timeStr})`);
+  if (document.getElementById('tab-list')?.classList.contains('active')) {
+    refreshDropdowns();
+    renderList();
+  }
+}
+
+function saveReport() {
+  const date = document.getElementById('patrolDate').value || '';
+  if (!date) {
+    alert('巡視日を入力してください。');
+    document.getElementById('patrolDate').focus();
+    return;
+  }
+  const rep = collectCurrentReport(currentReportId);
+  upsertReportRecord(rep, false);
+  refreshDropdowns();
+  const timeStr = new Date().toLocaleTimeString('ja-JP', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+  updateAutoSaveStatus(`保存済 (${timeStr})`);
+  alert('同じ作業所・日付の場合は上書き保存しました。');
+}
+
+function editReport(id) {
+  const r = state.reports.find(x => x.id === id);
+  if (!r) return;
+  isRestoringForm = true;
+  currentReportId = r.id;
+  currentMarks = JSON.parse(JSON.stringify(r.marks || {}));
+  refreshDropdowns();
+  document.getElementById('siteSelect').value = r.site;
+  document.getElementById('patrolDate').value = r.date || '';
+  document.getElementById('inspector').value = r.inspector || '';
+  document.getElementById('monthlyGoal').value = r.monthlyGoal || '';
+  document.getElementById('amStart').value = r.amStart || '';
+  document.getElementById('amEnd').value = r.amEnd || '';
+  document.getElementById('pmStart').value = r.pmStart || '';
+  document.getElementById('pmEnd').value = r.pmEnd || '';
+  document.getElementById('stampGeneral').value = r.stampGeneral || '';
+  document.getElementById('stampPrime').value = r.stampPrime || '';
+  document.getElementById('stampRecorder').value = r.stampRecorder || '';
+  document.getElementById('remarks').value = r.remarks || '';
+  renderCheckInputs();
+  updateAutoSaveStatus('自動保存: 読込完了');
+  isRestoringForm = false;
+  switchTab('editor', { keepLoaded: true });
+}
+
+function bindAutoSaveListeners() {
+  const ids = [
+    'siteSelect', 'patrolDate', 'inspector', 'monthlyGoal',
+    'amStart', 'amEnd', 'pmStart', 'pmEnd',
+    'stampGeneral', 'stampPrime', 'stampRecorder', 'remarks'
+  ];
+  ids.forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.addEventListener('input', autoSaveReport);
+    el.addEventListener('change', autoSaveReport);
+  });
+}
+
+// ===== 一覧・選択一括印刷・削除 =====
+function getFilteredReports() {
+  const fs = document.getElementById('filterSite').value;
+  const fm = document.getElementById('filterMonth').value;
+  return state.reports.filter(r => {
+    if (r.isDraft || !r.date) return false;
+    if (fs && r.site !== fs) return false;
+    if (fm && (r.date || '').slice(0,7) !== fm) return false;
+    return true;
+  }).sort((a,b) => {
+    const dCmp = (a.date || '').localeCompare(b.date || '');
+    if (dCmp !== 0) return dCmp;
+    return (a.site || '').localeCompare(b.site || '', 'ja');
+  });
+}
+
+function renderList() {
+  const body = document.getElementById('reportListBody');
+  const rows = getFilteredReports();
+  if (!rows.length) {
+    body.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--muted);">該当する日誌がありません</td></tr>`;
+    return;
+  }
+  body.innerHTML = rows.map(r => `
+    <tr>
+      <td style="text-align:center;"><input type="checkbox" class="row-chk" value="${r.id}"></td>
+      <td>${r.date}</td>
+      <td>${r.site}</td>
+      <td>${(r.date||'').slice(0,7)}</td>
+      <td>${r.inspector || '-'}</td>
+      <td>${r.synced ? '✅済' : '⏳未'}</td>
+      <td>
+        <button class="btn btn-light btn-sm" onclick="editReport('${r.id}')">編集</button>
+        <button class="btn btn-danger btn-sm" onclick="deleteOne('${r.id}')">削除</button>
+      </td>
+    </tr>
+  `).join('');
+}
+
+function toggleSelectAll(checked) {
+  document.querySelectorAll('.row-chk').forEach(c => c.checked = checked);
+}
+
+function getSelectedIds() {
+  return [...document.querySelectorAll('.row-chk:checked')].map(c => c.value);
+}
+
+function deleteOne(id) {
+  if (!confirm('この日誌を削除しますか？')) return;
+  state.reports = state.reports.filter(r => r.id !== id);
+  persistState();
+  refreshDropdowns();
+  renderList();
+}
+
+function deleteSelected() {
+  const ids = getSelectedIds();
+  if (!ids.length) { alert('削除する日誌を選択してください。'); return; }
+  if (!confirm(`${ids.length}件の日誌を削除しますか？`)) return;
+  state.reports = state.reports.filter(r => !ids.includes(r.id));
+  persistState();
+  refreshDropdowns();
+  renderList();
+}
+
+// ===== 安全目標マスタ =====
+function renderGoals() {
+  const body = document.getElementById('goalMasterBody');
+  if (!state.goals.length) {
+    body.innerHTML = `<tr><td colspan="2" style="text-align:center; color:var(--muted);">登録されている安全目標がありません</td></tr>`;
+    return;
+  }
+  body.innerHTML = state.goals.map((g, i) => `
+    <tr>
+      <td>${g}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteGoal(${i})">削除</button></td>
+    </tr>`).join('');
+}
+
+function addGoal() {
+  const text = document.getElementById('newGoalText').value.trim();
+  if (!text) return;
+  if (!state.goals.includes(text)) state.goals.push(text);
+  persistState();
+  refreshDropdowns();
+  renderGoals();
+  document.getElementById('newGoalText').value = '';
+}
+
+function deleteGoal(idx) {
+  if (!confirm('この安全目標を削除しますか？')) return;
+  state.goals.splice(idx, 1);
+  persistState();
+  refreshDropdowns();
+  renderGoals();
+}
+
+// ===== 印刷HTML生成（添付PDF様式準拠・枠内調整済・社名設定反映） =====
+function toReiwa(dateStr) {
+  if (!dateStr) return { y: '　', m: '　', d: '　' };
+  const [y, m, d] = dateStr.split('-').map(Number);
+  return { y: y - 2018, m, d };
+}
+
+function buildPatrolTableHtml(groups, side, marks) {
+  let html = `<table class="patrol-tbl">
+    <colgroup>
+      <col style="width:5.5mm;">
+      <col>
+      <col style="width:7.5mm;">
+      <col style="width:7.5mm;">
+    </colgroup>
+    <thead>
+      <tr>
+        <th colspan="2">点　　検　　項　　目</th>
+        <th>午前</th>
+        <th>午後</th>
+      </tr>
+    </thead><tbody>`;
+  groups.forEach((g, gi) => {
+    const len = g.items.length;
+    g.items.forEach((item, ii) => {
+      const key = `${side}_${gi}_${ii}`;
+      const m = (marks && marks[key]) ? marks[key] : { am: '', pm: '' };
+      const isLast = (ii === len - 1);
+      html += `<tr class="${isLast ? 'cat-end' : ''}">`;
+      if (ii === 0) {
+        html += `<td class="td-cat" rowspan="${len}">${g.cat}</td>`;
+      }
+      html += `<td class="td-item">${item}</td>
+               <td class="td-mark">${m.am || ''}</td>
+               <td class="td-mark">${m.pm || ''}</td>
+               </tr>`;
+    });
+  });
+  if (side === 'R') {
+    for (let i = 0; i < 2; i++) {
+      html += `<tr><td class="td-cat" style="border-top:none;border-bottom:none;"></td><td class="td-item"></td><td class="td-mark"></td><td class="td-mark"></td></tr>`;
+    }
+  }
+  html += `</tbody></table>`;
+  return html;
+}
+
+function formatCompanyPrefix(prefix) {
+  const p = (prefix || '').trim();
+  if (!p) return '';
+  if (p.length === 4) return `${p.slice(0,2)}<br>${p.slice(2,4)}`;
+  return p;
+}
+
+function buildSheetHtml(r) {
+  const rw = toReiwa(r.date);
+  const sGen = getStampImgById(r.stampGeneral);
+  const sPri = getStampImgById(r.stampPrime);
+  const sRec = getStampImgById(r.stampRecorder);
+  const prefixHtml = formatCompanyPrefix(state.settings.companyPrefix);
+  const compName = (state.settings.companyName || '').trim();
+  return `
+  <div class="sheet">
+    <div class="sheet-top">
+      <div class="sheet-title">安全巡視日誌</div>
+      <table class="stamp-table">
+        <tr>
+          <th>統括安全衛生責任者</th>
+          <th>元方安全衛生管理者</th>
+          <th>記　録　者</th>
+        </tr>
+        <tr>
+          <td>${sGen ? `<img src="${sGen}">` : ''}</td>
+          <td>${sPri ? `<img src="${sPri}">` : ''}</td>
+          <td>${sRec ? `<img src="${sRec}">` : ''}</td>
+        </tr>
+      </table>
+    </div>
+
+    <div class="sheet-meta">
+      <div class="meta-left">今月の安全目標 ： ${r.monthlyGoal || ''}</div>
+      <div class="meta-right">
+        <div>巡視日： R ${rw.y} 年 ${rw.m} 月 ${rw.d} 日</div>
+        <div>巡視員： ${r.inspector || ''}</div>
+      </div>
+    </div>
+
+    <div class="main-box">
+      <div class="box-header">
+        <div class="box-header-left">点検記録簿</div>
+        <div class="box-header-right">
+          <div>
+            <div class="time-row">
+              <span style="width:14mm;">点検時間</span>
+              <span>(午前) &nbsp; ${r.amStart ? r.amStart.replace(':',' : ') : '　 : 　'} &nbsp; 〜 &nbsp; ${r.amEnd ? r.amEnd.replace(':',' : ') : '　 : 　'}</span>
+            </div>
+            <div class="time-row">
+              <span style="width:14mm;"></span>
+              <span>(午後) &nbsp; ${r.pmStart ? r.pmStart.replace(':',' : ') : '　 : 　'} &nbsp; 〜 &nbsp; ${r.pmEnd ? r.pmEnd.replace(':',' : ') : '　 : 　'}</span>
+            </div>
+          </div>
+          <div class="legend-row">凡例　　○良好　　×要是正　　／該当無</div>
+        </div>
+      </div>
+
+      <div class="check-columns">
+        <div class="col-half">${buildPatrolTableHtml(LEFT_GROUPS, 'L', r.marks)}</div>
+        <div class="col-half">${buildPatrolTableHtml(RIGHT_GROUPS, 'R', r.marks)}</div>
+      </div>
+
+      <div class="remarks-box">
+        <div class="remarks-title">工事施工記録（打合せ記録・特記事項・その他）</div>
+        <div class="remarks-lines">${(r.remarks || '').replace(/</g,'&lt;')}</div>
+      </div>
+    </div>
+
+    <div class="sheet-footer">
+      <div class="company-logo-text">
+        ${prefixHtml ? `<div class="company-kk">${prefixHtml}</div>` : ''}
+        <div class="company-name">${compName}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function printReports(reports) {
+  const area = document.getElementById('printArea');
+  area.innerHTML = reports.map(buildSheetHtml).join('');
+  window.print();
+}
+
+function printSingleCurrent() {
+  printReports([collectCurrentReport(currentReportId)]);
+}
+
+function printSelected() {
+  const ids = getSelectedIds();
+  if (!ids.length) { alert('印刷する日誌を選択してください。'); return; }
+  const targets = state.reports.filter(r => ids.includes(r.id));
+  printReports(targets);
+}
+
+// ===== 印影マスタ =====
+function renderStamps() {
+  const box = document.getElementById('stampMasterList');
+  box.innerHTML = state.stamps.map(st => {
+    const src = st.dataUrl || generateStampDataUrl(st.name);
+    return `
+      <div class="stamp-card">
+        <img src="${src}" alt="${st.name}">
+        <div style="font-weight:bold; margin:4px 0; font-size:13px;">${st.name}</div>
+        <button class="btn btn-danger btn-sm" onclick="deleteStamp('${st.id}')">削除</button>
+      </div>`;
+  }).join('');
+}
+
+function addStamp() {
+  const name = document.getElementById('newStampName').value.trim();
+  const file = document.getElementById('newStampFile').files[0];
+  if (!name) { alert('表示名を入力してください。'); return; }
+  const save = (dataUrl) => {
+    state.stamps.push({ id: 'st_' + Date.now(), name, dataUrl });
+    persistState();
+    refreshDropdowns();
+    renderStamps();
+    document.getElementById('newStampName').value = '';
+    document.getElementById('newStampFile').value = '';
+  };
+  if (file) {
+    const reader = new FileReader();
+    reader.onload = e => save(e.target.result);
+    reader.readAsDataURL(file);
+  } else {
+    save('');
+  }
+}
+
+function deleteStamp(id) {
+  if (!confirm('この印影を削除しますか？')) return;
+  state.stamps = state.stamps.filter(s => s.id !== id);
+  persistState();
+  refreshDropdowns();
+  renderStamps();
+}
+
+// ===== 作業所マスタ =====
+function renderSites() {
+  const body = document.getElementById('siteMasterBody');
+  body.innerHTML = state.sites.map((s, i) => `
+    <tr>
+      <td>${s}</td>
+      <td><button class="btn btn-danger btn-sm" onclick="deleteSite(${i})">削除</button></td>
+    </tr>`).join('');
+}
+
+function addSite() {
+  const name = document.getElementById('newSiteName').value.trim();
+  if (!name) return;
+  if (!state.sites.includes(name)) state.sites.push(name);
+  persistState();
+  refreshDropdowns();
+  renderSites();
+  document.getElementById('newSiteName').value = '';
+}
+
+function deleteSite(idx) {
+  if (state.sites.length <= 1) { alert('最低1つの作業所が必要です。'); return; }
+  if (!confirm('この作業所を削除しますか？')) return;
+  state.sites.splice(idx, 1);
+  persistState();
+  refreshDropdowns();
+  renderSites();
+}
+
+// ===== 設定・Googleドライブ同期 =====
+function saveSettings() {
+  state.settings.companyPrefix = document.getElementById('companyPrefix').value.trim();
+  state.settings.companyName = document.getElementById('companyName').value.trim();
+  state.settings.gasUrl = document.getElementById('gasUrl').value.trim();
+  persistState();
+  alert('設定を保存しました。');
+}
+
+async function syncWithDrive() {
+  const url = state.settings.gasUrl;
+  const msg = document.getElementById('syncStatusMsg');
+  if (!navigator.onLine) {
+    alert('現在オフラインです。オンライン環境になってから同期してください。');
+    return;
+  }
+  if (!url) {
+    alert('「社名・同期設定」タブで Google Apps Script の URL を設定してください。');
+    switchTab('settings');
+    return;
+  }
+  try {
+    if (msg) msg.textContent = '同期中...';
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify({ action: 'sync', payload: state })
+    });
+    const json = await res.json();
+    if (json && json.status === 'ok') {
+      state.reports.forEach(r => r.synced = true);
+      persistState();
+      if (msg) msg.textContent = '最終同期: ' + new Date().toLocaleString('ja-JP');
+      alert('Google ドライブへの同期・保存が完了しました。');
+      renderList();
+    } else {
+      throw new Error(json.message || '同期エラー');
+    }
+  } catch (e) {
+    if (msg) msg.textContent = '同期失敗: ' + e.message;
+    alert('同期に失敗しました: ' + e.message);
+  }
+}
+
+function exportBackup() {
+  const blob = new Blob([JSON.stringify(state, null, 2)], { type: 'application/json' });
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = `安全巡視日誌_バックアップ_${todayStr()}.json`;
+  a.click();
+}
+
+function importBackup(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      const data = JSON.parse(ev.target.result);
+      if (data && Array.isArray(data.reports)) {
+        state = Object.assign(state, data);
+        persistState();
+        refreshDropdowns();
+        document.getElementById('companyPrefix').value = state.settings.companyPrefix || '';
+        document.getElementById('companyName').value = state.settings.companyName || '';
+        document.getElementById('gasUrl').value = state.settings.gasUrl || '';
+        renderList();
+        renderGoals();
+        renderStamps();
+        renderSites();
+        alert('バックアップから復元しました。');
+      }
+    } catch (err) {
+      alert('読み込みに失敗しました。');
+    }
+  };
+  reader.readAsText(file);
+}
+
+// ===== オンライン検知 & 自動同期 =====
+function updateOnlineStatus() {
+  const badge = document.getElementById('onlineBadge');
+  if (navigator.onLine) {
+    badge.textContent = 'オンライン';
+    badge.classList.remove('offline');
+  } else {
+    badge.textContent = 'オフライン';
+    badge.classList.add('offline');
+  }
+}
+window.addEventListener('online', () => {
+  updateOnlineStatus();
+  if (state.settings.gasUrl && state.reports.some(r => !r.synced)) {
+    syncWithDrive();
+  }
+});
+window.addEventListener('offline', updateOnlineStatus);
+
+// ===== PWAインストール対応（Android/PCワンタップ＋状態管理＋案内モーダル） =====
+let deferredPrompt = null;
+
+function isStandaloneApp() {
+  return window.matchMedia('(display-mode: standalone)').matches || window.navigator.standalone === true;
+}
+
+function refreshInstallButton() {
+  const btn = document.getElementById('installBtn');
+  if (!btn) return;
+  if (isStandaloneApp()) {
+    btn.textContent = '✅ インストール済み';
+    btn.disabled = true;
+  } else if (deferredPrompt) {
+    btn.textContent = '📲 今すぐインストール';
+    btn.disabled = false;
+  } else {
+    btn.textContent = '📲 アプリをインストール';
+    btn.disabled = false;
+  }
+}
+
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  deferredPrompt = e;
+  refreshInstallButton();
+});
+
+window.addEventListener('appinstalled', () => {
+  deferredPrompt = null;
+  refreshInstallButton();
+});
+
+async function handleInstallClick() {
+  if (isStandaloneApp()) return;
+  if (deferredPrompt) {
+    deferredPrompt.prompt();
+    const choice = await deferredPrompt.userChoice;
+    if (choice && choice.outcome === 'accepted') {
+      deferredPrompt = null;
+    }
+    refreshInstallButton();
+    return;
+  }
+  const ua = navigator.userAgent.toLowerCase();
+  const guide = document.getElementById('installGuideText');
+  if (/iphone|ipad|ipod/.test(ua)) {
+    guide.innerHTML = '<strong>iPhone / iPad (Safari) の場合：</strong><br>画面下部の共有ボタン（□に↑）をタップ → <strong>「ホーム画面に追加」</strong> を選択してください。';
+  } else if (/android/.test(ua)) {
+    guide.innerHTML = '<strong>Android (Chrome) の場合：</strong><br>1. HTTPS（GitHub Pages 等）で開いているか確認<br>2. 右上の「⋮」メニュー → <strong>「アプリをインストール」</strong> または <strong>「ホーム画面に追加」</strong><br>※すでに追加済みの場合はChromeのアプリ一覧から開いてください。';
+  } else {
+    guide.innerHTML = '<strong>PC (Chrome / Edge) の場合：</strong><br>アドレスバー右端のインストールアイコンをクリックすると、デスクトップアプリとして追加できます。<br><br>※HTTPS（GitHub Pages 等）で開いていない場合や、すでにインストール済みの場合は自動インストール画面が表示されません。';
+  }
+  document.getElementById('installModal').classList.add('show');
+}
+function closeInstallModal() {
+  document.getElementById('installModal').classList.remove('show');
+}
+
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  navigator.serviceWorker.register('./sw.js').catch(() => {});
+}
+
+// ===== 初期化 =====
+loadState();
+document.getElementById('companyPrefix').value = state.settings.companyPrefix || '';
+document.getElementById('companyName').value = state.settings.companyName || '';
+document.getElementById('gasUrl').value = state.settings.gasUrl || '';
+updateOnlineStatus();
+refreshInstallButton();
+refreshDropdowns();
+bindAutoSaveListeners();
+resetFormFields(true);
+</script>
+</body>
+</html>
